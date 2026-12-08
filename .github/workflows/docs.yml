@@ -1,3 +1,4 @@
+
 name: Publish always-on dashboard and lineage
 
 on:
@@ -17,6 +18,7 @@ concurrency:
 jobs:
   build-site:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -64,16 +66,16 @@ jobs:
           path: pages
 
   deploy:
-  environment:
-    name: github-pages
-    url: ${{ steps.deployment.outputs.page_url }}
-  runs-on: ubuntu-latest
-  needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build-site
 
-  steps:
-    - name: Deploy to GitHub Pages
-      id: deployment
-      uses: actions/deploy-pages@v4
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
       - name: Verify the published dashboard and lineage
         env:
@@ -82,15 +84,19 @@ jobs:
           set -euo pipefail
           root_url="${PAGE_URL%/}/"
           lineage_url="${PAGE_URL%/}/lineage/"
+
           for attempt in {1..20}; do
             root_page="$(curl --fail --silent --show-error --location "$root_url" || true)"
             lineage_page="$(curl --fail --silent --show-error --location "$lineage_url" || true)"
+
             if grep -q "Always available" <<<"$root_page" && grep -q "dbt Docs" <<<"$lineage_page"; then
               echo "Published site passed smoke checks: $root_url"
               exit 0
             fi
+
             echo "Waiting for Pages propagation (attempt $attempt/20)..."
             sleep 6
           done
+
           echo "Published Pages content did not pass smoke checks."
           exit 1
